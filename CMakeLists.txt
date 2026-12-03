@@ -7,33 +7,34 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# --- Working CLI target -----------------------------------------------------
-# Requires libpcap (apt: libpcap-dev / brew: libpcap / Windows: Npcap SDK).
+add_library(packetlens_parser STATIC src/parser.cpp)
+target_include_directories(packetlens_parser PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(packetlens_parser PRIVATE -Wall -Wextra)
+
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PCAP REQUIRED libpcap)
 
+add_library(packetlens_core STATIC src/capture.cpp)
+target_include_directories(packetlens_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include ${PCAP_INCLUDE_DIRS})
+target_compile_options(packetlens_core PRIVATE -Wall -Wextra)
+target_link_libraries(packetlens_core PUBLIC packetlens_parser ${PCAP_LIBRARIES})
+target_link_directories(packetlens_core PUBLIC ${PCAP_LIBRARY_DIRS})
+
 add_executable(packetlens src/main.cpp)
 target_compile_options(packetlens PRIVATE -Wall -Wextra)
-target_include_directories(packetlens PRIVATE ${PCAP_INCLUDE_DIRS})
-target_link_libraries(packetlens PRIVATE ${PCAP_LIBRARIES})
-target_link_directories(packetlens PRIVATE ${PCAP_LIBRARY_DIRS})
+target_link_libraries(packetlens PRIVATE packetlens_core)
 
-# --- GUI frontend (Qt) — not yet implemented ---------------------------------
-# Build with: cmake -DBUILD_GUI=ON ..
-# Qt is a real prerequisite here (not fetched), same as any normal Qt project:
-# install qt6-base-dev (Linux), or Qt via the official installer / Homebrew.
-# The CLI above is fully functional on its own and does not need Qt at all.
-option(BUILD_GUI "Locate Qt6 Widgets and prepare the GUI frontend target" OFF)
+enable_testing()
+add_executable(packetlens_tests tests/test_packetlens.cpp)
+target_compile_options(packetlens_tests PRIVATE -Wall -Wextra)
+target_link_libraries(packetlens_tests PRIVATE packetlens_parser)
+add_test(NAME packetlens_tests COMMAND packetlens_tests)
 
+option(BUILD_GUI "Build the Qt6 Widgets GUI frontend (packetlens-gui)" OFF)
 if(BUILD_GUI)
-    find_package(Qt6 COMPONENTS Widgets QUIET)
-    if(Qt6_FOUND)
-        message(STATUS "Qt6 found at ${Qt6_DIR}.")
-    else()
-        message(WARNING "Qt6 Widgets not found — install qt6-base-dev (or the Qt6 SDK) "
-                         "to build the GUI target.")
-    endif()
-    message(STATUS "TODO: add a packetlens-gui target (src/gui_main.cpp, Qt Widgets),")
-    message(STATUS "      reusing the capture/parse loop in src/main.cpp as a library and")
-    message(STATUS "      streaming decoded packets into a QTableView / protocol tree view.")
+    set(CMAKE_AUTOMOC ON)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets)
+    add_executable(packetlens-gui src/gui_main.cpp src/mainwindow.cpp src/mainwindow.hpp)
+    target_compile_options(packetlens-gui PRIVATE -Wall -Wextra)
+    target_link_libraries(packetlens-gui PRIVATE packetlens_core Qt6::Widgets)
 endif()
