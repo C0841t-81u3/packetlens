@@ -1,49 +1,33 @@
 # packetlens
 
-A packet sniffer and `.pcap` analyzer built on libpcap, with both live
-capture and offline file reading. The CLI is fully functional today —
-verified with real loopback traffic captured via `tcpdump`; a Qt GUI
-frontend is the next milestone.
+A packet sniffer, `.pcap` analyzer, BPF filter engine, and TCP/UDP stream
+reassembler built on libpcap. Supports Ethernet (including 802.1Q VLAN), Linux
+cooked capture (`SLL`), BSD loopback (`NULL`), and raw IP link layers; decodes
+IPv4, IPv6, ARP, TCP (ports + flags), UDP, and ICMP. Includes both a CLI
+(`packetlens`) and a Qt6 Widgets desktop frontend (`packetlens-gui`).
 
-## Features (CLI, working now)
-- `devices` — list available capture interfaces
-- `read` — parse an existing `.pcap` file, printing per-packet protocol
-  breakdown (TCP/UDP/ICMP) and a summary
-- `live` — capture live traffic on an interface (requires root / `CAP_NET_RAW`)
-  with the same per-packet and summary output
+## Features
+- `devices` — list capture interfaces
+- `read` / `live` — offline `.pcap` analysis and live capture with clean `SIGINT` summary
+- **BPF filter support** (`-f` / `--filter "tcp port 443"`)
+- **TCP/UDP stream reassembly** (`--streams`) with ASCII payload preview
+- **Qt6 Widgets GUI (`packetlens-gui`)**: live-updating packet table (`QThread`), BPF filter bar, protocol inspector tree, payload viewer, and stream reassembly dialog
 
 ## Build
-Requires libpcap (`apt install libpcap-dev`, `brew install libpcap`, or
-Npcap's SDK on Windows).
+Requires libpcap (`libpcap-dev`).
 ```bash
 cmake -S . -B build
 cmake --build build
-sudo ./build/packetlens live eth0 --count 20 --verbose
-./build/packetlens read capture.pcap --verbose
+ctest --test-dir build --output-on-failure
 ```
 
-### GUI build (in progress)
+### Build with Qt6 GUI
+Requires `qt6-base-dev`.
 ```bash
 cmake -S . -B build -DBUILD_GUI=ON
+cmake --build build
+./build/packetlens-gui
 ```
-This locates a real Qt6 install (`find_package(Qt6 COMPONENTS Widgets)`) —
-Qt isn't fetched automatically like Dear ImGui, so install `qt6-base-dev` (or
-the Qt6 SDK) first. The live traffic table / protocol tree itself is not
-implemented yet — see the `TODO` in `CMakeLists.txt`.
-
-## Usage
-```bash
-packetlens devices
-packetlens read <file.pcap> [--verbose]
-packetlens live <iface> [--count N] [--verbose]
-```
-
-## Roadmap
-- [ ] Qt table view with live-updating rows per packet
-- [ ] TCP/UDP stream reassembly view
-- [ ] BPF filter expression support (`-f "tcp port 443"`)
 
 ## License
-MIT (suggested — add a LICENSE file before publishing).
-# packetlens
-# packetlens
+MIT — see [LICENSE](LICENSE).

@@ -1,5 +1,5 @@
 GitHub "About" description:
-CLI packet sniffer and .pcap analyzer built on libpcap — live capture + offline reading — Qt GUI in progress.
+CLI packet sniffer and .pcap analyzer built on libpcap — live capture + offline reading — Qt GUI.
 
 GitHub "Topics" (tags):
 cpp, libpcap, packet-sniffer, network-analysis, pcap, cybersecurity, cli-tool, qt
